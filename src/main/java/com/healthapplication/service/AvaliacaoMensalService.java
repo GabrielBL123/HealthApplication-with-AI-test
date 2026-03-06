@@ -72,6 +72,15 @@ public class AvaliacaoMensalService {
     public AvaliacaoMensalResponseDTO update(UUID id, AvaliacaoMensalRequestDTO dto) {
         AvaliacaoMensal avaliacao = avaliacaoMensalRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("AvaliacaoMensal not found with id: " + id));
+        if (!avaliacao.getCompetencia().equals(dto.getCompetencia())) {
+            avaliacaoMensalRepository
+                    .findByUsuarioIdAndCompetencia(avaliacao.getUsuario().getId(), dto.getCompetencia())
+                    .ifPresent(existing -> {
+                        throw new DuplicateEvaluationException(
+                                "Evaluation already exists for usuario " + avaliacao.getUsuario().getId()
+                                        + " and competencia " + dto.getCompetencia());
+                    });
+        }
         avaliacao.setCompetencia(dto.getCompetencia());
         return toResponseDTO(avaliacaoMensalRepository.save(avaliacao));
     }
